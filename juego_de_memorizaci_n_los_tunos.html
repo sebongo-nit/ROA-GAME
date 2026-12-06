@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Memorización: Los Tunos</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti para celebración -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+                    },
+                    colors: {
+                        notion: {
+                            lightBg: '#FFFFFF',
+                            lightSidebar: '#F7F7F5',
+                            lightHover: '#EFEFED',
+                            lightBorder: '#E9E9E7',
+                            lightText: '#37352F',
+                            lightMuted: '#787774',
+                            darkBg: '#191919',
+                            darkSidebar: '#202020',
+                            darkHover: '#2C2C2C',
+                            darkBorder: '#2F2F2F',
+                            darkText: '#D4D4D4',
+                            darkMuted: '#9B9A97',
+                            accent: '#2383E2',
+                            accentHover: '#0070DF',
+                            success: '#0F7B6C',
+                            successBgLight: '#EDF3EC',
+                            successBgDark: '#1C2B28',
+                            error: '#E03E3E',
+                            errorBgLight: '#FDEBEC',
+                            errorBgDark: '#331E1E'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Estilos base y scrollbar minimalista tipo Notion */
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            transition: background-color 0.2s ease, color 0.2s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(155, 154, 151, 0.3);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(155, 154, 151, 0.5);
+        }
+
+        /* Animación de sacudida para error */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-4px); }
+            40%, 80% { transform: translateX(4px); }
+        }
+        .animate-shake {
+            animation: shake 0.35s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        /* Animación de entrada suave para acertados */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.95); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        .animate-pop {
+            animation: popIn 0.2s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-notion-lightBg text-notion-lightText dark:bg-notion-darkBg dark:text-notion-darkText antialiased selection:bg-notion-accent/20">
+
+    <!-- Contenedor principal compacto ideal para Notion Embed -->
+    <div id="app" class="max-w-3xl mx-auto p-3 sm:p-5 min-h-screen flex flex-col justify-between">
+        
+        <div>
+            <!-- Barra Superior (Header estilo Notion) -->
+            <header class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-notion-lightBorder dark:border-notion-darkBorder">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl" role="img" aria-label="Icono">🎓</span>
+                    <div>
+                        <h1 class="text-base sm:text-lg font-semibold tracking-tight leading-tight">Orden de Los Tunos</h1>
+                        <p class="text-xs text-notion-lightMuted dark:text-notion-darkMuted">Acierta la lista en orden exacto</p>
+                    </div>
+                </div>
+
+                <!-- Controles globales: Tema, Editar Lista, Reiniciar -->
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-edit-list" title="Editar lista de nombres" class="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border border-notion-lightBorder dark:border-notion-darkBorder hover:bg-notion-lightHover dark:hover:bg-notion-darkHover transition-colors">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                        <span class="hidden sm:inline">Lista</span>
+                    </button>
+
+                    <button id="btn-theme" title="Alternar modo claro/oscuro" class="p-1.5 rounded-md border border-notion-lightBorder dark:border-notion-darkBorder hover:bg-notion-lightHover dark:hover:bg-notion-darkHover transition-colors" aria-label="Cambiar tema">
+                        <!-- Icono Sol (visible en dark mode) -->
+                        <svg id="icon-sun" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                        <!-- Icono Luna (visible en light mode) -->
+                        <svg id="icon-moon" class="w-4 h-4 block dark:hidden text-notion-lightMuted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                    </button>
+
+                    <button id="btn-reset" title="Reiniciar partida" class="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-md bg-notion-lightSidebar dark:bg-notion-darkSidebar border border-notion-lightBorder dark:border-notion-darkBorder hover:bg-notion-lightHover dark:hover:bg-notion-darkHover transition-colors">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                        <span>Reiniciar</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Barra de Métricas y Selector de Modo -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3">
+                <!-- Selector de Modo (Tabs estilo Notion) -->
+                <div class="inline-flex p-0.5 rounded-lg bg-notion-lightSidebar dark:bg-notion-darkSidebar border border-notion-lightBorder dark:border-notion-darkBorder self-start">
+                    <button id="mode-select" class="px-3 py-1 text-xs font-medium rounded-md transition-all bg-white dark:bg-notion-darkHover shadow-sm text-notion-lightText dark:text-white">
+                        🧩 Selección
+                    </button>
+                    <button id="mode-type" class="px-3 py-1 text-xs font-medium rounded-md transition-all text-notion-lightMuted dark:text-notion-darkMuted hover:text-notion-lightText dark:hover:text-white">
+                        ⌨️ Escritura
+                    </button>
+                </div>
+
+                <!-- Estadísticas en tiempo real -->
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <div class="flex items-center gap-1 px-2 py-1 rounded bg-notion-lightSidebar dark:bg-notion-darkSidebar border border-notion-lightBorder dark:border-notion-darkBorder" title="Progreso actual">
+                        <span class="text-notion-lightMuted dark:text-notion-darkMuted">Progreso:</span>
+                        <span id="stat-progress" class="font-semibold">0/18</span>
+                    </div>
+                    <div class="flex items-center gap-1 px-2 py-1 rounded bg-notion-lightSidebar dark:bg-notion-darkSidebar border border-notion-lightBorder dark:border-notion-darkBorder" title="Racha de aciertos seguidos">
+                        <span class="text-notion-lightMuted dark:text-notion-darkMuted">🔥 Racha:</span>
+                        <span id="stat-streak" class="font-semibold">0</span>
+                    </div>
+                    <div class="flex items-center gap-1 px-2 py-1 rounded bg-notion-lightSidebar dark:bg-notion-darkSidebar border border-notion-lightBorder dark:border-notion-darkBorder" title="Errores cometidos">
+                        <span class="text-notion-lightMuted dark:text-notion-darkMuted">❌ Errores:</span>
+                        <span id="stat-errors" class="font-semibold text-notion-error">0</span>
+                    </div>
+                    <div class="flex items-center gap-1 px-2 py-1 rounded bg-notion-lightSidebar dark:bg-notion-darkSidebar border border-notion-lightBorder dark:border-notion-darkBorder font-mono" title="Tiempo transcurrido">
+                        <span>⏱️</span>
+                        <span id="stat-timer">00:00</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Selector de Secuencia / Orden -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5 pb-3 border-b border-notion-lightBorder/60 dark:border-notion-darkBorder/60">
+                <div class="flex flex-wrap items-center gap-1" id="sequence-selector" role="group" aria-label="Tipo de secuencia">
+                    <button type="button" data-seq="normal" class="seq-btn px-2.5 py-1 text-xs font-medium rounded-md border transition-all">
+                        1 → N Normal
+                    </button>
+                    <button type="button" data-seq="reverse" class="seq-btn px-2.5 py-1 text-xs font-medium rounded-md border transition-all">
+                        N → 1 Al revés
+                    </button>
+                    <button type="button" data-seq="even" class="seq-btn px-2.5 py-1 text-xs font-medium rounded-md border transition-all">
+                        2, 4, 6... Pares
+                    </button>
+                    <button type="button" data-seq="odd" class="seq-btn px-2.5 py-1 text-xs font-medium rounded-md border transition-all">
+                        1, 3, 5... Impares
+                    </button>
+                    <button type="button" data-seq="fibonacci" class="seq-btn px-2.5 py-1 text-xs font-medium rounded-md border transition-all">
+                        🌀 Fibonacci
+                    </button>
+                </div>
+                <span id="sequence-info-badge" class="text-[11px] font-mono text-notion-lightMuted dark:text-notion-darkMuted bg-notion-lightSidebar dark:bg-notion-darkSidebar px-2 py-0.5 rounded border border-notion-lightBorder dark:border-notion-darkBorder">
+                    18 elementos
+                </span>
+            </div>
+
+            <!-- Barra de progreso visual -->
+            <div class="w-full h-1.5 bg-notion-lightSidebar dark:bg-notion-darkSidebar rounded-full overflow-hidden mb-4 border border-notion-lightBorder dark:border-notion-darkBorder">
+                <div id="progress-bar" class="h-full bg-notion-accent transition-all duration-300 ease-out" style="width: 0%"></div>
+            </div>
+
+            <!-- Área de Interacción Principal (Cambia según el modo) -->
+            <div id="interaction-area" class="mb-5 p-3.5 rounded-lg bg-notion-lightSidebar/60 dark:bg-notion-darkSidebar/60 border border-notion-lightBorder dark:border-notion-darkBorder">
+                
+                <!-- Encabezado de turno y botones de ayuda -->
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="inline-flex items-center justify-center px-2 h-6 text-xs font-bold rounded bg-notion-accent text-white font-mono" id="current-target-num">#1</span>
+                        <div class="flex flex-col">
+                            <span class="text-sm font-medium leading-tight" id="prompt-instruction">¿Cuál es el Tuno #1?</span>
+                            <span class="text-[11px] text-notion-lightMuted dark:text-notion-darkMuted" id="prompt-sub-step">Paso 1 de 18</span>
+                        </div>
+                        <span id="hint-badge" class="hidden px-2 py-0.5 text-xs font-mono rounded bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800/50"></span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <button id="btn-hint" class="px-2.5 py-1 text-xs font-medium rounded border border-notion-lightBorder dark:border-notion-darkBorder bg-white dark:bg-notion-darkBg hover:bg-notion-lightHover dark:hover:bg-notion-darkHover transition-colors flex items-center gap-1">
+                            <span>💡</span> Pista
+                        </button>
+                        <button id="btn-give-up" class="px-2.5 py-1 text-xs font-medium rounded border border-notion-lightBorder dark:border-notion-darkBorder bg-white dark:bg-notion-darkBg hover:bg-notion-errorBgLight dark:hover:bg-notion-errorBgDark hover:text-notion-error transition-colors flex items-center gap-1">
+                            <span>👁️</span> Revelar todo
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Mensaje de Feedback Inline (reemplaza alerts) -->
+                <div id="feedback-banner" class="hidden mb-3 px-3 py-2 rounded-md text-xs font-medium flex items-center justify-between transition-all">
+                    <span id="feedback-text"></span>
+                </div>
+
+                <!-- MODO 1: Banco de Fichas (Selección) -->
+                <div id="view-select" class="flex flex-wrap gap-1.5 sm:gap-2">
+                    <!-- Las fichas se inyectan dinámicamente aquí -->
+                </div>
+
+                <!-- MODO 2: Entrada de Texto (Escritura) -->
+                <form id="view-type" class="hidden flex flex-col sm:flex-row gap-2">
+                    <div class="relative flex-1">
+                        <input 
+                            type="text" 
+                            id="type-input" 
+                            autocomplete="off" 
+                            autocapitalize="off" 
+                            spellcheck="false"
+                            placeholder="Escribe el nombre (ej. Kirkincho o Tuno Kirkincho)..." 
+                            class="w-full px-3 py-2 text-sm rounded-md bg-white dark:bg-notion-darkBg border border-notion-lightBorder dark:border-notion-darkBorder focus:outline-none focus:ring-2 focus:ring-notion-accent/50 focus:border-notion-accent transition-all"
+                        >
+                    </div>
+                    <button type="submit" class="px-4 py-2 text-sm font-medium rounded-md bg-notion-accent hover:bg-notion-accentHover text-white transition-colors shadow-sm shrink-0">
+                        Comprobar ↵
+                    </button>
+                </form>
+
+                <!-- Pantalla de Victoria / Resumen Final -->
+                <div id="view-victory" class="hidden text-center py-3">
+                    <div class="text-3xl mb-1" id="victory-emoji">🏆</div>
+                    <h2 class="text-base font-bold mb-1" id="victory-title">¡Lista Completada!</h2>
+                    <p class="text-xs text-notion-lightMuted dark:text-notion-darkMuted mb-3" id="victory-subtitle">
+                        Has memorizado los 18 Tunos en orden perfecto.
+                    </p>
+                    <button id="btn-play-again" class="px-4 py-1.5 text-xs font-medium rounded-md bg-notion-accent hover:bg-notion-accentHover text-white transition-colors">
+                        Jugar de nuevo
+                    </button>
+                </div>
+            </div>
+
+            <!-- Lista Visual Numerada (1 al 18) -->
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-notion-lightMuted dark:text-notion-darkMuted" id="list-section-title">
+                        Secuencia Activa en Orden
+                    </h3>
+                    <span class="text-[11px] text-notion-lightMuted dark:text-notion-darkMuted" id="revealed-count-label">
+                        0 revelados
+                    </span>
+                </div>
+                
+                <!-- Cuadrícula responsiva de 2 o 3 columnas para ahorrar espacio vertical en Notion -->
+                <ol id="tunos-list-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-1.5">
+                    <!-- Los slots activos se generan con JS -->
+                </ol>
+            </div>
+        </div>
+
+        <!-- Pie de página minimalista -->
+        <footer class="mt-6 pt-3 border-t border-notion-lightBorder dark:border-notion-darkBorder flex flex-wrap items-center justify-between gap-2 text-[11px] text-notion-lightMuted dark:text-notion-darkMuted">
+            <span>Tip: En modo escritura puedes omitir la palabra "Tuno".</span>
+            <span id="best-time-display">Mejor tiempo: --:--</span>
+        </footer>
+    </div>
+
+    <!-- Modal para Editar/Personalizar Lista -->
+    <div id="modal-editor" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3">
+        <div class="bg-white dark:bg-notion-darkSidebar border border-notion-lightBorder dark:border-notion-darkBorder rounded-lg max-w-md w-full p-4 shadow-xl">
+            <div class="flex items-center justify-between pb-2 mb-3 border-b border-notion-lightBorder dark:border-notion-darkBorder">
+                <h3 class="text-sm font-semibold">Editar Lista de Nombres</h3>
+                <button id="btn-close-modal" class="text-notion-lightMuted hover:text-notion-lightText dark:hover:text-white p-1">
+                    ✕
+                </button>
+            </div>
+            <p class="text-xs text-notion-lightMuted dark:text-notion-darkMuted mb-2">
+                Escribe un nombre por línea en el orden exacto que deseas memorizar. Se guardará en tu navegador.
+            </p>
+            <textarea id="editor-textarea" rows="10" class="w-full p-2.5 text-xs font-mono rounded-md bg-notion-lightSidebar dark:bg-notion-darkBg border border-notion-lightBorder dark:border-notion-darkBorder focus:outline-none focus:border-notion-accent mb-3"></textarea>
+            <div class="flex items-center justify-between gap-2">
+                <button id="btn-restore-default" class="px-2.5 py-1.5 text-xs font-medium rounded border border-notion-lightBorder dark:border-notion-darkBorder hover:bg-notion-lightHover dark:hover:bg-notion-darkHover text-notion-lightMuted">
+                    Restaurar original (18)
+                </button>
+                <div class="flex gap-2">
+                    <button id="btn-cancel-modal" class="px-3 py-1.5 text-xs font-medium rounded border border-notion-lightBorder dark:border-notion-darkBorder hover:bg-notion-lightHover dark:hover:bg-notion-darkHover">
+                        Cancelar
+                    </button>
+                    <button id="btn-save-list" class="px-3 py-1.5 text-xs font-medium rounded bg-notion-accent hover:bg-notion-accentHover text-white">
+                        Guardar y jugar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Lista predeterminada de Los Tunos en orden exacto
+         */
+        const DEFAULT_TUNOS = [
+            "Tuno Kirkincho",
+            "Tuno Australopithecus",
+            "Tuno Pine",
+            "Tuno Orto",
+            "Tuno Ordinario",
+            "Tuno JC",
+            "Tuno Gazú",
+            "Tuno Lucazo",
+            "Tuno Paquiao",
+            "Tuno Escolar",
+            "Tuno Marciano",
+            "Tuno Ortullo",
+            "Tuno Regueldo",
+            "Tuno Sutil",
+            "Tuno Cirrosis",
+            "Tuno Guajardo",
+            "Tuno Pepe el Pollo",
+            "Tuno Shiny"
+        ];
+
+        // Claves de almacenamiento local
+        const STORAGE_KEYS = {
+            LIST: 'notion_tunos_list_v1',
+            THEME: 'notion_tunos_theme_v1',
+            BEST_TIME_PREFIX: 'notion_tunos_best_v2_'
+        };
+
+        // Metadatos descriptivos de las secuencias
+        const SEQUENCE_META = {
+            normal: { label: 'Normal (1 → N)', short: 'Normal' },
+            reverse: { label: 'Al revés (N → 1)', short: 'Al revés' },
+            even: { label: 'Números Pares', short: 'Pares' },
+            odd: { label: 'Números Impares', short: 'Impares' },
+            fibonacci: { label: 'Secuencia Fibonacci', short: 'Fibonacci' }
+        };
+
+        // Estado global de la aplicación
+        let state = {
+            tunosList: [...DEFAULT_TUNOS],
+            sequenceType: 'normal', // 'normal' | 'reverse' | 'even' | 'odd' | 'fibonacci'
+            activeSequence: [],     // Array de índices originales (0-based) en el orden que deben adivinarse
+            currentStep: 0,         // Paso actual dentro de activeSequence (0 a activeSequence.length - 1)
+            mode: 'select',         // 'select' | 'type'
+            streak: 0,
+            errors: 0,
+            hintsUsedForCurrent: 0,
+            isGameOver: false,
+            wasGivenUp: false,
+            timerSeconds: 0,
+            timerInterval: null,
+            timerStarted: false,
+            shuffledPool: []        // Array de objetos { originalIndex, name, guessed }
+        };
+
+        // Referencias al DOM
+        const els = {
+            html: document.documentElement,
+            btnTheme: document.getElementById('btn-theme'),
+            btnReset: document.getElementById('btn-reset'),
+            btnEditList: document.getElementById('btn-edit-list'),
+            modeSelect: document.getElementById('mode-select'),
+            modeType: document.getElementById('mode-type'),
+            seqButtons: document.querySelectorAll('.seq-btn'),
+            sequenceInfoBadge: document.getElementById('sequence-info-badge'),
+            statProgress: document.getElementById('stat-progress'),
+            statStreak: document.getElementById('stat-streak'),
+            statErrors: document.getElementById('stat-errors'),
+            statTimer: document.getElementById('stat-timer'),
+            progressBar: document.getElementById('progress-bar'),
+            currentTargetNum: document.getElementById('current-target-num'),
+            promptInstruction: document.getElementById('prompt-instruction'),
+            promptSubStep: document.getElementById('prompt-sub-step'),
+            hintBadge: document.getElementById('hint-badge'),
+            btnHint: document.getElementById('btn-hint'),
+            btnGiveUp: document.getElementById('btn-give-up'),
+            feedbackBanner: document.getElementById('feedback-banner'),
+            feedbackText: document.getElementById('feedback-text'),
+            viewSelect: document.getElementById('view-select'),
+            viewType: document.getElementById('view-type'),
+            typeInput: document.getElementById('type-input'),
+            viewVictory: document.getElementById('view-victory'),
+            victoryEmoji: document.getElementById('victory-emoji'),
+            victoryTitle: document.getElementById('victory-title'),
+            victorySubtitle: document.getElementById('victory-subtitle'),
+            btnPlayAgain: document.getElementById('btn-play-again'),
+            listSectionTitle: document.getElementById('list-section-title'),
+            tunosListGrid: document.getElementById('tunos-list-grid'),
+            revealedCountLabel: document.getElementById('revealed-count-label'),
+            bestTimeDisplay: document.getElementById('best-time-display'),
+            // Modal
+            modalEditor: document.getElementById('modal-editor'),
+            editorTextarea: document.getElementById('editor-textarea'),
+            btnCloseModal: document.getElementById('btn-close-modal'),
+            btnCancelModal: document.getElementById('btn-cancel-modal'),
+            btnRestoreDefault: document.getElementById('btn-restore-default'),
+            btnSaveList: document.getElementById('btn-save-list')
+        };
+
+        /**
+         * Inicializa la aplicación al cargar la página
+         */
+        function init() {
+            loadTheme();
+            loadSavedList();
+            bindEvents();
+            startNewGame();
+        }
+
+        /**
+         * Genera los índices 0-based según el tipo de secuencia elegido
+         */
+        function computeSequenceIndices(totalLength, seqType) {
+            const indices = [];
+            if (totalLength === 0) return indices;
+
+            switch (seqType) {
+                case 'reverse':
+                    for (let i = totalLength - 1; i >= 0; i--) {
+                        indices.push(i);
+                    }
+                    break;
+
+                case 'even':
+                    // Posiciones 1-based pares: 2, 4, 6... -> índices 0-based: 1, 3, 5...
+                    for (let pos = 2; pos <= totalLength; pos += 2) {
+                        indices.push(pos - 1);
+                    }
+                    break;
+
+                case 'odd':
+                    // Posiciones 1-based impares: 1, 3, 5... -> índices 0-based: 0, 2, 4...
+                    for (let pos = 1; pos <= totalLength; pos += 2) {
+                        indices.push(pos - 1);
+                    }
+                    break;
+
+                case 'fibonacci':
+                    // Posiciones 1-based únicas de Fibonacci: 1, 2, 3, 5, 8, 13, 21...
+                    let a = 1;
+                    let b = 2;
+                    if (totalLength >= 1) indices.push(0); // Posición 1
+                    while (b <= totalLength) {
+                        indices.push(b - 1);
+                        const next = a + b;
+                        a = b;
+                        b = next;
+                    }
+                    break;
+
+                case 'normal':
+                default:
+                    for (let i = 0; i < totalLength; i++) {
+                        indices.push(i);
+                    }
+                    break;
+            }
+
+            // Respaldo por si la lista tiene solo 1 elemento y se selecciona 'even'
+            if (indices.length === 0 && totalLength > 0) {
+                indices.push(0);
+            }
+
+            return indices;
+        }
+
+        /**
+         * Inicia o reinicia una partida
+         */
+        function startNewGame() {
+            stopTimer();
+            state.activeSequence = computeSequenceIndices(state.tunosList.length, state.sequenceType);
+            state.currentStep = 0;
+            state.streak = 0;
+            state.errors = 0;
+            state.hintsUsedForCurrent = 0;
+            state.isGameOver = false;
+            state.wasGivenUp = false;
+            state.timerSeconds = 0;
+            state.timerStarted = false;
+
+            // Crear pool mezclado únicamente con los elementos activos de la secuencia actual
+            const items = state.activeSequence.map((origIdx) => ({
+                originalIndex: origIdx,
+                name: state.tunosList[origIdx],
+                guessed: false
+            }));
+            state.shuffledPool = shuffleArray(items);
+
+            // Resetear UI
+            els.statTimer.textContent = "00:00";
+            els.hintBadge.classList.add('hidden');
+            els.hintBadge.textContent = "";
+            els.typeInput.value = "";
+            hideFeedback();
+            updateSequenceSelectorUI();
+            updateBestTimeDisplay();
+
+            els.viewVictory.classList.add('hidden');
+            els.btnHint.disabled = false;
+            els.btnGiveUp.disabled = false;
+            els.btnHint.classList.remove('opacity-50', 'cursor-not-allowed');
+            els.btnGiveUp.classList.remove('opacity-50', 'cursor-not-allowed');
+
+            switchModeUI(state.mode);
+            renderAll();
+
+            if (state.mode === 'type') {
+                setTimeout(() => els.typeInput.focus(), 50);
+            }
+        }
+
+        /**
+         * Actualiza estilos visuales de los botones de secuencia
+         */
+        function updateSequenceSelectorUI() {
+            els.seqButtons.forEach(btn => {
+                const isSelected = btn.dataset.seq === state.sequenceType;
+                if (isSelected) {
+                    btn.className = "seq-btn px-2.5 py-1 text-xs font-medium rounded-md border border-notion-accent bg-notion-accent/10 text-notion-accent dark:bg-notion-accent/20 dark:text-blue-400 transition-all";
+                } else {
+                    btn.className = "seq-btn px-2.5 py-1 text-xs font-medium rounded-md border border-notion-lightBorder dark:border-notion-darkBorder bg-white dark:bg-notion-darkBg text-notion-lightMuted dark:text-notion-darkMuted hover:bg-notion-lightHover dark:hover:bg-notion-darkHover hover:text-notion-lightText dark:hover:text-white transition-all";
+                }
+            });
+
+            const count = state.activeSequence.length;
+            const previewNums = state.activeSequence.slice(0, 4).map(i => `#${i + 1}`).join(', ');
+            const suffix = count > 4 ? '...' : '';
+            els.sequenceInfoBadge.textContent = `${count} pasos (${previewNums}${suffix})`;
+        }
+
+        /**
+         * Cambia el tipo de secuencia y reinicia la partida
+         */
+        function setSequenceType(newSeqType) {
+            if (!SEQUENCE_META[newSeqType]) return;
+            state.sequenceType = newSeqType;
+            startNewGame();
+        }
+
+        /**
+         * Carga y alterna el tema claro/oscuro sincronizado con preferencias del sistema
+         */
+        function loadTheme() {
+            const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+                els.html.classList.add('dark');
+            } else {
+                els.html.classList.remove('dark');
+            }
+        }
+
+        function toggleTheme() {
+            els.html.classList.toggle('dark');
+            const isDark = els.html.classList.contains('dark');
+            localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
+        }
+
+        /**
+         * Carga lista personalizada desde localStorage si existe
+         */
+        function loadSavedList() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEYS.LIST);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        state.tunosList = parsed;
+                    }
+                }
+            } catch (e) {
+                console.error("Error cargando lista guardada:", e);
+            }
+        }
+
+        /**
+         * Algoritmo Fisher-Yates para mezclar opciones sin alterar el orden original
+         */
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        /**
+         * Normaliza texto para validación flexible (quita tildes, espacios extra y minúsculas)
+         */
+        function normalizeText(str) {
+            return str
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "") // Quitar diacríticos/tildes
+                .replace(/\s+/g, " ")
+                .trim();
+        }
+
+        /**
+         * Control del Cronómetro
+         */
+        function ensureTimerStarted() {
+            if (!state.timerStarted && !state.isGameOver) {
+                state.timerStarted = true;
+                state.timerInterval = setInterval(() => {
+                    state.timerSeconds++;
+                    els.statTimer.textContent = formatTime(state.timerSeconds);
+                }, 1000);
+            }
+        }
+
+        function stopTimer() {
+            if (state.timerInterval) {
+                clearInterval(state.timerInterval);
+                state.timerInterval = null;
+            }
+        }
+
+        function formatTime(totalSeconds) {
+            const mins = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
+            const secs = (totalSeconds % 60).toString().padStart(2, '0');
+            return `${mins}:${secs}`;
+        }
+
+        function getBestTimeStorageKey() {
+            return `${STORAGE_KEYS.BEST_TIME_PREFIX}${state.mode}_${state.sequenceType}`;
+        }
+
+        function updateBestTimeDisplay() {
+            const best = localStorage.getItem(getBestTimeStorageKey());
+            const label = `${SEQUENCE_META[state.sequenceType].short} · ${state.mode === 'select' ? 'Selección' : 'Escritura'}`;
+            if (best) {
+                els.bestTimeDisplay.textContent = `Récord (${label}): ${formatTime(parseInt(best, 10))}`;
+            } else {
+                els.bestTimeDisplay.textContent = `Récord (${label}): --:--`;
+            }
+        }
+
+        /**
+         * Cambia entre Modo Selección y Modo Escritura
+         */
+        function setMode(newMode) {
+            if (state.mode === newMode) return;
+            state.mode = newMode;
+            switchModeUI(newMode);
+            updateBestTimeDisplay();
+            if (!state.isGameOver && newMode === 'type') {
+                els.typeInput.focus();
+            }
+        }
+
+        function switchModeUI(mode) {
+            if (mode === 'select') {
+                els.modeSelect.className = "px-3 py-1 text-xs font-medium rounded-md transition-all bg-white dark:bg-notion-darkHover shadow-sm text-notion-lightText dark:text-white";
+                els.modeType.className = "px-3 py-1 text-xs font-medium rounded-md transition-all text-notion-lightMuted dark:text-notion-darkMuted hover:text-notion-lightText dark:hover:text-white";
+                if (!state.isGameOver) {
+                    els.viewSelect.classList.remove('hidden');
+                    els.viewType.classList.add('hidden');
+                }
+            } else {
+                els.modeType.className = "px-3 py-1 text-xs font-medium rounded-md transition-all bg-white dark:bg-notion-darkHover shadow-sm text-notion-lightText dark:text-white";
+                els.modeSelect.className = "px-3 py-1 text-xs font-medium rounded-md transition-all text-notion-lightMuted dark:text-notion-darkMuted hover:text-notion-lightText dark:hover:text-white";
+                if (!state.isGameOver) {
+                    els.viewType.classList.remove('hidden');
+                    els.viewSelect.classList.add('hidden');
+                }
+            }
+        }
+
+        /**
+         * Renderiza todos los componentes visuales
+         */
+        function renderAll() {
+            const totalSteps = state.activeSequence.length;
+            const currentStep = state.currentStep;
+
+            // Actualizar estadísticas
+            els.statProgress.textContent = `${currentStep}/${totalSteps}`;
+            els.statStreak.textContent = state.streak;
+            els.statErrors.textContent = state.errors;
+            
+            const percentage = totalSteps > 0 ? Math.round((currentStep / totalSteps) * 100) : 0;
+            els.progressBar.style.width = `${percentage}%`;
+
+            // Actualizar encabezado de turno con la posición real (#1 al #18)
+            if (!state.isGameOver && currentStep < totalSteps) {
+                const targetOriginalIndex = state.activeSequence[currentStep];
+                const realPositionNumber = targetOriginalIndex + 1;
+                els.currentTargetNum.textContent = `#${realPositionNumber}`;
+                els.promptInstruction.textContent = `¿Cuál es el Tuno de la posición #${realPositionNumber}?`;
+                els.promptSubStep.textContent = `Paso ${currentStep + 1} de ${totalSteps} · Modo ${SEQUENCE_META[state.sequenceType].short}`;
+            }
+
+            els.listSectionTitle.textContent = `Secuencia: ${SEQUENCE_META[state.sequenceType].label}`;
+            renderSelectionPool();
+            renderOrderedList();
+        }
+
+        /**
+         * Renderiza los botones desordenados en Modo Selección
+         */
+        function renderSelectionPool() {
+            els.viewSelect.innerHTML = '';
+            state.shuffledPool.forEach((item) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = item.name;
+                btn.dataset.index = item.originalIndex;
+
+                if (item.guessed) {
+                    btn.disabled = true;
+                    btn.className = "px-2.5 py-1.5 text-xs font-medium rounded-md border border-transparent bg-notion-lightHover/50 dark:bg-notion-darkHover/40 text-notion-lightMuted/50 dark:text-notion-darkMuted/40 line-through cursor-default transition-all";
+                } else {
+                    btn.className = "px-2.5 py-1.5 text-xs font-medium rounded-md bg-white dark:bg-notion-darkBg border border-notion-lightBorder dark:border-notion-darkBorder hover:border-notion-accent dark:hover:border-notion-accent hover:bg-notion-accent/5 active:scale-95 shadow-2xs transition-all cursor-pointer";
+                    btn.addEventListener('click', () => handleSelectionGuess(item.originalIndex, btn));
+                }
+
+                els.viewSelect.appendChild(btn);
+            });
+        }
+
+        /**
+         * Renderiza los slots de la secuencia activa mostrando su posición real (#1 a #18)
+         */
+        function renderOrderedList() {
+            els.tunosListGrid.innerHTML = '';
+            let revealedCount = 0;
+
+            state.activeSequence.forEach((origIdx, stepIdx) => {
+                const name = state.tunosList[origIdx];
+                const realPositionNumber = origIdx + 1;
+                const li = document.createElement('li');
+                const isRevealed = stepIdx < state.currentStep || state.isGameOver;
+                const isCurrent = stepIdx === state.currentStep && !state.isGameOver;
+
+                if (isRevealed) revealedCount++;
+
+                let baseClasses = "flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs border transition-all ";
+                
+                if (isRevealed) {
+                    if (state.wasGivenUp && stepIdx >= state.currentStep) {
+                        // Revelado por rendirse
+                        baseClasses += "bg-amber-50/60 dark:bg-amber-950/20 border-amber-200/70 dark:border-amber-800/40 text-notion-lightText dark:text-notion-darkText animate-pop";
+                    } else {
+                        // Acertado por el usuario
+                        baseClasses += "bg-notion-successBgLight dark:bg-notion-successBgDark border-notion-success/20 text-notion-success dark:text-emerald-400 font-medium animate-pop";
+                    }
+                } else if (isCurrent) {
+                    // Posición actual por adivinar
+                    baseClasses += "bg-white dark:bg-notion-darkSidebar border-notion-accent/60 ring-1 ring-notion-accent/20 text-notion-lightText dark:text-white font-medium";
+                } else {
+                    // Oculto futuro
+                    baseClasses += "bg-notion-lightSidebar/40 dark:bg-notion-darkSidebar/30 border-notion-lightBorder/60 dark:border-notion-darkBorder/60 text-notion-lightMuted dark:text-notion-darkMuted";
+                }
+
+                li.className = baseClasses;
+
+                const numSpan = document.createElement('span');
+                numSpan.className = `min-w-[26px] text-right font-mono text-[11px] shrink-0 ${isCurrent ? 'text-notion-accent font-bold' : 'opacity-65'}`;
+                numSpan.textContent = `#${realPositionNumber}`;
+                numSpan.title = `Posición #${realPositionNumber} en la lista original (Paso ${stepIdx + 1})`;
+
+                const textSpan = document.createElement('span');
+                textSpan.className = "truncate";
+                
+                if (isRevealed) {
+                    textSpan.textContent = name;
+                } else if (isCurrent) {
+                    textSpan.textContent = `Adivinando #${realPositionNumber}...`;
+                } else {
+                    textSpan.textContent = "••••••••••••";
+                }
+
+                li.appendChild(numSpan);
+                li.appendChild(textSpan);
+                els.tunosListGrid.appendChild(li);
+            });
+
+            els.revealedCountLabel.textContent = `${revealedCount} de ${state.activeSequence.length} revelados`;
+        }
+
+        /**
+         * Maneja el clic en una ficha en Modo Selección
+         */
+        function handleSelectionGuess(selectedOriginalIndex, btnElement) {
+            if (state.isGameOver) return;
+            ensureTimerStarted();
+
+            const expectedOriginalIndex = state.activeSequence[state.currentStep];
+
+            if (selectedOriginalIndex === expectedOriginalIndex) {
+                processCorrectGuess();
+            } else {
+                const selectedRealPos = selectedOriginalIndex + 1;
+                const expectedRealPos = expectedOriginalIndex + 1;
+                processWrongGuess(
+                    btnElement,
+                    `"${state.tunosList[selectedOriginalIndex]}" es el #${selectedRealPos}, ahora toca el #${expectedRealPos}.`
+                );
+            }
+        }
+
+        /**
+         * Maneja el envío del formulario en Modo Escritura
+         */
+        function handleTypeSubmit(e) {
+            e.preventDefault();
+            if (state.isGameOver) return;
+
+            const rawInput = els.typeInput.value;
+            if (!rawInput.trim()) return;
+
+            ensureTimerStarted();
+
+            const expectedOriginalIndex = state.activeSequence[state.currentStep];
+            const targetFull = state.tunosList[expectedOriginalIndex];
+            const normInput = normalizeText(rawInput);
+            const normTarget = normalizeText(targetFull);
+
+            // Permitir escribir con o sin el prefijo "tuno "
+            const normTargetWithoutPrefix = normTarget.replace(/^tuno\s+/, '');
+            const normInputWithoutPrefix = normInput.replace(/^tuno\s+/, '');
+
+            if (normInput === normTarget || (normTargetWithoutPrefix.length > 0 && normInputWithoutPrefix === normTargetWithoutPrefix)) {
+                els.typeInput.value = '';
+                processCorrectGuess();
+            } else {
+                processWrongGuess(
+                    els.typeInput,
+                    `"${rawInput.trim()}" no corresponde a la posición #${expectedOriginalIndex + 1}.`
+                );
+                els.typeInput.select();
+            }
+        }
+
+        /**
+         * Procesa un acierto
+         */
+        function processCorrectGuess() {
+            const guessedOriginalIndex = state.activeSequence[state.currentStep];
+            const guessedName = state.tunosList[guessedOriginalIndex];
+            
+            // Marcar como adivinado en el pool
+            const poolItem = state.shuffledPool.find(i => i.originalIndex === guessedOriginalIndex);
+            if (poolItem) poolItem.guessed = true;
+
+            state.currentStep++;
+            state.streak++;
+            state.hintsUsedForCurrent = 0;
+            els.hintBadge.classList.add('hidden');
+
+            showFeedback(`✅ ¡Correcto! #${guessedOriginalIndex + 1}: ${guessedName}`, 'success');
+
+            // Verificar victoria
+            if (state.currentStep >= state.activeSequence.length) {
+                handleVictory();
+            } else {
+                renderAll();
+            }
+        }
+
+        /**
+         * Procesa un error
+         */
+        function processWrongGuess(elementToShake, message) {
+            state.errors++;
+            state.streak = 0;
+
+            if (elementToShake) {
+                elementToShake.classList.remove('animate-shake');
+                void elementToShake.offsetWidth; // Forzar reflow para reiniciar animación
+                elementToShake.classList.add('animate-shake');
+            }
+
+            showFeedback(`❌ ${message}`, 'error');
+            renderAll();
+        }
+
+        /**
+         * Sistema de Pistas progresivas
+         */
+        function giveHint() {
+            if (state.isGameOver) return;
+            ensureTimerStarted();
+
+            const targetOriginalIndex = state.activeSequence[state.currentStep];
+            const target = state.tunosList[targetOriginalIndex];
+            // Extraer la parte distintiva después de "Tuno " si existe
+            const hasPrefix = /^tuno\s+/i.test(target);
+            const coreName = hasPrefix ? target.replace(/^tuno\s+/i, '') : target;
+
+            state.hintsUsedForCurrent++;
+            
+            let hintText = "";
+            if (state.hintsUsedForCurrent === 1) {
+                // Primera pista: Iniciales y longitud
+                const words = coreName.split(' ');
+                const masked = words.map(w => w[0] + '•'.repeat(Math.max(1, w.length - 1))).join(' ');
+                hintText = hasPrefix ? `Tuno ${masked}` : masked;
+            } else {
+                // Segunda pista: Primeras 3 letras
+                const revealLen = Math.min(3, Math.ceil(coreName.length / 2));
+                const partial = coreName.slice(0, revealLen) + '•'.repeat(Math.max(1, coreName.length - revealLen));
+                hintText = hasPrefix ? `Tuno ${partial}` : partial;
+            }
+
+            els.hintBadge.textContent = `Pista (#${targetOriginalIndex + 1}): ${hintText}`;
+            els.hintBadge.classList.remove('hidden');
+
+            if (state.mode === 'type') {
+                els.typeInput.focus();
+            }
+        }
+
+        /**
+         * Opción de Rendirse / Revelar lista completa para estudiar
+         */
+        function giveUp() {
+            if (state.isGameOver) return;
+            stopTimer();
+            state.isGameOver = true;
+            state.wasGivenUp = true;
+
+            hideFeedback();
+            els.hintBadge.classList.add('hidden');
+            els.viewSelect.classList.add('hidden');
+            els.viewType.classList.add('hidden');
+            els.btnHint.disabled = true;
+            els.btnGiveUp.disabled = true;
+            els.btnHint.classList.add('opacity-50', 'cursor-not-allowed');
+            els.btnGiveUp.classList.add('opacity-50', 'cursor-not-allowed');
+
+            els.currentTargetNum.textContent = "✓";
+            els.promptInstruction.textContent = "Secuencia revelada para repaso";
+            els.promptSubStep.textContent = `Modo ${SEQUENCE_META[state.sequenceType].label}`;
+
+            els.victoryEmoji.textContent = "📖";
+            els.victoryTitle.textContent = "Modo Estudio";
+            els.victorySubtitle.textContent = `Completaste ${state.currentStep} de ${state.activeSequence.length} pasos (${SEQUENCE_META[state.sequenceType].short}). Repasa el orden abajo e inténtalo de nuevo.`;
+            els.viewVictory.classList.remove('hidden');
+
+            renderAll();
+        }
+
+        /**
+         * Victoria al completar toda la secuencia
+         */
+        function handleVictory() {
+            stopTimer();
+            state.isGameOver = true;
+            state.wasGivenUp = false;
+
+            hideFeedback();
+            els.viewSelect.classList.add('hidden');
+            els.viewType.classList.add('hidden');
+            els.btnHint.disabled = true;
+            els.btnGiveUp.disabled = true;
+            els.btnHint.classList.add('opacity-50', 'cursor-not-allowed');
+            els.btnGiveUp.classList.add('opacity-50', 'cursor-not-allowed');
+
+            els.currentTargetNum.textContent = "★";
+            els.promptInstruction.textContent = "¡Secuencia completada al 100%!";
+            els.promptSubStep.textContent = `${SEQUENCE_META[state.sequenceType].label}`;
+
+            // Guardar mejor tiempo independiente por modo y tipo de secuencia
+            const storageKey = getBestTimeStorageKey();
+            const prevBest = localStorage.getItem(storageKey);
+            let recordMsg = "";
+            if (!prevBest || state.timerSeconds < parseInt(prevBest, 10)) {
+                localStorage.setItem(storageKey, state.timerSeconds.toString());
+                updateBestTimeDisplay();
+                recordMsg = " ¡Nuevo récord en esta categoría!";
+            }
+
+            els.victoryEmoji.textContent = "🎉";
+            els.victoryTitle.textContent = "¡Excelente memoria!";
+            els.victorySubtitle.textContent = `Completaste los ${state.activeSequence.length} pasos (${SEQUENCE_META[state.sequenceType].short}) en ${formatTime(state.timerSeconds)} con ${state.errors} ${state.errors === 1 ? 'error' : 'errores'}.${recordMsg}`;
+            els.viewVictory.classList.remove('hidden');
+
+            renderAll();
+
+            // Lanzar confeti sutil
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 65,
+                    spread: 60,
+                    origin: { y: 0.7 }
+                });
+            }
+        }
+
+        /**
+         * Banner de mensajes temporales (Feedback)
+         */
+        let feedbackTimeout = null;
+        function showFeedback(text, type) {
+            if (feedbackTimeout) clearTimeout(feedbackTimeout);
+
+            els.feedbackText.textContent = text;
+            els.feedbackBanner.classList.remove('hidden', 'bg-notion-successBgLight', 'dark:bg-notion-successBgDark', 'text-notion-success', 'dark:text-emerald-400', 'bg-notion-errorBgLight', 'dark:bg-notion-errorBgDark', 'text-notion-error');
+
+            if (type === 'success') {
+                els.feedbackBanner.classList.add('bg-notion-successBgLight', 'dark:bg-notion-successBgDark', 'text-notion-success', 'dark:text-emerald-400');
+            } else {
+                els.feedbackBanner.classList.add('bg-notion-errorBgLight', 'dark:bg-notion-errorBgDark', 'text-notion-error');
+            }
+
+            feedbackTimeout = setTimeout(() => {
+                hideFeedback();
+            }, 3000);
+        }
+
+        function hideFeedback() {
+            els.feedbackBanner.classList.add('hidden');
+        }
+
+        /**
+         * Modal de Edición de Lista
+         */
+        function openEditorModal() {
+            els.editorTextarea.value = state.tunosList.join('\n');
+            els.modalEditor.classList.remove('hidden');
+            els.editorTextarea.focus();
+        }
+
+        function closeEditorModal() {
+            els.modalEditor.classList.add('hidden');
+        }
+
+        function saveCustomList() {
+            const lines = els.editorTextarea.value
+                .split('\n')
+                .map(line => line.trim())
+                .filter(line => line.length > 0);
+
+            if (lines.length === 0) {
+                showFeedback("⚠️ La lista no puede estar vacía.", "error");
+                return;
+            }
+
+            state.tunosList = lines;
+            localStorage.setItem(STORAGE_KEYS.LIST, JSON.stringify(lines));
+            closeEditorModal();
+            startNewGame();
+            showFeedback(`✅ Lista actualizada (${lines.length} elementos).`, "success");
+        }
+
+        function restoreDefaultList() {
+            els.editorTextarea.value = DEFAULT_TUNOS.join('\n');
+        }
+
+        /**
+         * Asignación de Event Listeners
+         */
+        function bindEvents() {
+            els.btnTheme.addEventListener('click', toggleTheme);
+            els.btnReset.addEventListener('click', startNewGame);
+            els.btnPlayAgain.addEventListener('click', startNewGame);
+
+            els.modeSelect.addEventListener('click', () => setMode('select'));
+            els.modeType.addEventListener('click', () => setMode('type'));
+
+            els.seqButtons.forEach(btn => {
+                btn.addEventListener('click', () => setSequenceType(btn.dataset.seq));
+            });
+
+            els.viewType.addEventListener('submit', handleTypeSubmit);
+            els.btnHint.addEventListener('click', giveHint);
+            els.btnGiveUp.addEventListener('click', giveUp);
+
+            // Eventos Modal
+            els.btnEditList.addEventListener('click', openEditorModal);
+            els.btnCloseModal.addEventListener('click', closeEditorModal);
+            els.btnCancelModal.addEventListener('click', closeEditorModal);
+            els.btnRestoreDefault.addEventListener('click', restoreDefaultList);
+            els.btnSaveList.addEventListener('click', saveCustomList);
+
+            // Cerrar modal con Escape
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !els.modalEditor.classList.contains('hidden')) {
+                    closeEditorModal();
+                }
+            });
+        }
+
+        // Arrancar aplicación
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
